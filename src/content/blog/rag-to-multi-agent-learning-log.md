@@ -5,10 +5,7 @@ category: 'AI Agent'
 tags: ['RAG', 'Multi-Agent', 'LangGraph', 'Prompt Cache', 'Eval', 'FastAPI']
 pubDate: '2026-12-05'
 updatedDate: '2026-12-05'
-heroImage: '../../assets/rag-multi-agent/01-deep-research-architecture.jpg'
 ---
-
-![多智能体深度研究系统架构与学习笔记](../../assets/rag-multi-agent/01-deep-research-architecture.jpg)
 
 11 月初把 [Hello Agents 的实践记录](/QingYueBlog/projects/my-hello-agent/) 推进到第十四章之后，我在本地 `learning_space` 工作区里没有急着继续堆功能，而是沿着更贴近真实工程问题的三条线往下挖：**先补齐 RAG 检索与评估基本功，再把深度研究重构为可量化审计的多智能体系统，最后顺着服务化需求切入 FastAPI 与后端工程基础**。
 

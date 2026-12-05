@@ -82,7 +82,7 @@ const stats = [
         </ol>
       </nav>
 
-      {latest && latestCover && (
+      {latest && (
         <section class="feature" aria-labelledby="feature-title">
           <div class="section-heading">
             <div>
@@ -92,16 +92,24 @@ const stats = [
             <a class="text-link" href={`${basePath}blog/`}>全部文章 <span aria-hidden="true">→</span></a>
           </div>
           <div class="grid feature-grid">
-            <a class="feature-image" href={`${basePath}blog/${latest.id}/`} tabindex="-1" aria-hidden="true">
-              <Image src={latestCover} alt="" width={1100} height={690} widths={[560, 1100]} sizes="(max-width: 1080px) 100vw, 58vw" loading="eager" />
-            </a>
-            <div class="feature-copy">
+            {latestCover && (
+              <a class="feature-image" href={`${basePath}blog/${latest.id}/`} tabindex="-1" aria-hidden="true">
+                <Image src={latestCover} alt="" width={1100} height={690} widths={[560, 1100]} sizes="(max-width: 1080px) 100vw, 58vw" loading="eager" />
+              </a>
+            )}
+            <div class:list={['feature-copy', { 'feature-copy-full': !latestCover }]}>
               <div class="article-meta">
                 <span>{latest.data.category}</span>
                 <FormattedDate date={latest.data.pubDate} />
                 <span><Icon name="clock" size={14} /> {readingMinutes(latest.body)} min</span>
               </div>
               <h3><a href={`${basePath}blog/${latest.id}/`}>{latest.data.title}</a></h3>
+              {!latestCover && (
+                <>
+                  <p class="feature-description">{latest.data.description}</p>
+                  <a class="text-link" href={`${basePath}blog/${latest.id}/`}>阅读全文 <span aria-hidden="true">→</span></a>
+                </>
+              )}
             </div>
           </div>
         </section>
@@ -319,6 +327,16 @@ const stats = [
   .feature-copy {
     grid-column: 8 / -1;
     align-self: center;
+  }
+  .feature-copy-full {
+    grid-column: 1 / span 9;
+  }
+  .feature-description {
+    max-width: 48rem;
+    margin: var(--space-s) 0 var(--space-m);
+    color: var(--muted);
+    font-size: var(--step-0);
+    line-height: 1.85;
   }
   .feature-copy h3 {
     margin-bottom: var(--space-xs);
