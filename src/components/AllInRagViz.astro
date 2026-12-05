@@ -1,0 +1,217 @@
+---
+const chapters = [
+  {
+    id: 'C1',
+    title: '双框架起步',
+    files: 3,
+    summary: 'LangChain + LlamaIndex 最小检索问答链与本地 NLTK 语料修复',
+    paths: ['code/C1/01_langchain_example.py', 'code/C1/02_llamaIndex_example.py', 'code/C1/fix_nltk.py'],
+  },
+  {
+    id: 'C3',
+    title: '窗口检索索引',
+    files: 1,
+    summary: 'Sentence Window 检索与本地 llamaindex_index_store 持久化',
+    paths: ['code/C3/05_sentence_window_retrieval.py', 'code/C3/llamaindex_index_store/'],
+  },
+  {
+    id: 'C4',
+    title: '过滤路由重排',
+    files: 7,
+    summary: 'Text-to-Metadata Filter、Text2SQL、LLM/Embedding 路由与 Rerank',
+    paths: ['code/C4/02_text_to_metadata_filter.py', 'code/C4/03_text2sql_demo_v2.py', 'code/C4/05_llm_based_routing.py', 'code/C4/07_rerank_and_refine.py'],
+  },
+  {
+    id: 'C5',
+    title: '结构化与工具',
+    files: 2,
+    summary: 'Pydantic 强约束结构化输出与 Function Calling 实践',
+    paths: ['code/C5/01_pydantic.py', 'code/C5/02_function_calling_example.py'],
+  },
+  {
+    id: 'C6',
+    title: '检索响应评估',
+    files: 2,
+    summary: '重构 LlamaIndex 评估脚本（+188 行改写）与问答评估数据集',
+    paths: ['code/C6/01_llamaindex_evaluation_example.py', 'code/C6/c6_response_eval_dataset.json'],
+  },
+  {
+    id: 'C7',
+    title: 'Agentic RAG',
+    files: 4,
+    summary: '基于 LangGraph 重写自主检索闭环：工具清洗、哈希去重与反思迭代',
+    paths: ['code/C7/agentic_rag/agent.py', 'code/C7/agentic_rag/tools.py', 'code/C7/agentic_rag/demo.py', 'code/docker-compose.yml'],
+  },
+];
+---
+
+<section class="viz-card rag-map" aria-label="All-in-RAG 章节实践地图" data-rag-map>
+  <div class="viz-head">
+    <div>
+      <p class="eyebrow">HANDS-ON MAP / 19 个改写文件（+508 / -375 行）</p>
+      <h3>点击章节卡片查看动手改写清单</h3>
+    </div>
+    <span class="map-badge">C1 → C7 核心贯通</span>
+  </div>
+
+  <div class="chapter-grid" role="tablist" aria-label="All-in-RAG 章节选择">
+    {chapters.map((ch, i) => (
+      <button
+        type="button"
+        role="tab"
+        aria-selected={i === 5 ? 'true' : 'false'}
+        class:list={['chapter-tile', { active: i === 5 }]}
+        data-chapter={JSON.stringify(ch)}
+      >
+        <span class="tile-top">
+          <strong>{ch.id}</strong>
+          <small>{ch.files} files</small>
+        </span>
+        <span class="tile-title">{ch.title}</span>
+      </button>
+    ))}
+  </div>
+
+  <div class="chapter-panel" aria-live="polite">
+    <div class="panel-copy">
+      <strong data-ch-title>{chapters[5].id} · {chapters[5].title}</strong>
+      <p data-ch-summary>{chapters[5].summary}</p>
+    </div>
+    <ul class="path-chips" data-ch-paths>
+      {chapters[5].paths.map((p) => <li><code>{p}</code></li>)}
+    </ul>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-rag-map]').forEach((root) => {
+    const tiles = [...root.querySelectorAll<HTMLButtonElement>('[data-chapter]')];
+    const titleEl = root.querySelector('[data-ch-title]')!;
+    const summaryEl = root.querySelector('[data-ch-summary]')!;
+    const pathsEl = root.querySelector('[data-ch-paths]')!;
+
+    tiles.forEach((tile) => {
+      tile.addEventListener('click', () => {
+        const ch = JSON.parse(tile.dataset.chapter ?? '{}');
+        tiles.forEach((t) => {
+          const active = t === tile;
+          t.classList.toggle('active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+        titleEl.textContent = `${ch.id} · ${ch.title}`;
+        summaryEl.textContent = ch.summary ?? '';
+        pathsEl.innerHTML = '';
+        (ch.paths ?? []).forEach((p: string) => {
+          const li = document.createElement('li');
+          const code = document.createElement('code');
+          code.textContent = p;
+          li.append(code);
+          pathsEl.append(li);
+        });
+      });
+    });
+  });
+</script>
+
+<style>
+  .viz-card {
+    margin: var(--space-l) 0;
+    padding: var(--space-m);
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .viz-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-s);
+    margin-bottom: var(--space-m);
+  }
+  .viz-head h3 {
+    margin: var(--space-3xs) 0 0;
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 400;
+  }
+  .map-badge {
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+  }
+  .chapter-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--space-2xs);
+    margin-bottom: var(--space-m);
+  }
+  .chapter-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2xs);
+    min-height: 76px;
+    padding: var(--space-xs);
+    border: 1px solid var(--line);
+    background: var(--surface-sunk);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--motion-fast), background-color var(--motion-fast);
+  }
+  .chapter-tile:hover { border-color: var(--line-strong); }
+  .chapter-tile.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: inset 0 2px 0 var(--accent);
+  }
+  .tile-top {
+    display: flex;
+    width: 100%;
+    align-items: baseline;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+  }
+  .tile-top strong { color: var(--accent-text); font-size: var(--step--1); }
+  .tile-top small { color: var(--muted); font-size: 0.68rem; }
+  .tile-title { font-size: var(--step--2); line-height: 1.4; }
+
+  .chapter-panel {
+    padding: var(--space-s);
+    border-top: 1px solid var(--line-ink);
+    background: var(--surface-sunk);
+  }
+  .panel-copy strong {
+    display: block;
+    margin-bottom: var(--space-3xs);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    color: var(--ink);
+  }
+  .panel-copy p {
+    margin: 0 0 var(--space-s);
+    color: var(--ink-2);
+    font-size: var(--step--1);
+  }
+  .path-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .path-chips li code {
+    font-size: var(--step--2);
+  }
+
+  @media (max-width: 900px) {
+    .chapter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 520px) {
+    .chapter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chapter-tile { transition: none; }
+  }
+</style>

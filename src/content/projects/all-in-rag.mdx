@@ -1,0 +1,26 @@
+---
+title: 'All-in-RAG · RAG 全链路专题实验'
+description: '基于 Datawhale「all-in-rag」逐章动手改写与验证：C1–C7 共 19 个核心文件覆盖双框架检索、窗口索引、过滤路由重排、评估与 LangGraph Agentic RAG。'
+status: completed
+statusLabel: 核心章节完成 · C1–C7（19 文件改写）
+startDate: '2026-11-16'
+updatedDate: '2026-11-27'
+tags: ['RAG', 'LangChain', 'LlamaIndex', 'LangGraph', 'Agentic RAG']
+source: 'https://github.com/datawhalechina/all-in-rag'
+---
+import AllInRagViz from '../../components/AllInRagViz.astro';
+import ExperimentFlow from '../../components/ExperimentFlow.astro';
+import { allInRagFlow } from '../../data/experiment-flows';
+
+## 章节动手地图
+
+<AllInRagViz />
+
+## C7 · Agentic RAG 自主检索闭环
+
+<ExperimentFlow flow={allInRagFlow} headingLevel="h3" />
+
+## 后续工程衔接
+
+- 独立混合 RAG 落地：[菜谱混合 RAG 系统 · my-rag-system →](/QingYueBlog/projects/my-rag-system/)
+- 多智能体与评测升级：[Deep Research Agent · rag-multi-agent →](/QingYueBlog/projects/rag-multi-agent/)

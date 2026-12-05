@@ -1,0 +1,30 @@
+---
+title: '菜谱混合 RAG 系统 · my-rag-system'
+description: '独立实现的中文菜谱混合 RAG：标题父子映射、jieba BM25 + BGE-small FAISS RRF 融合、分类难度预过滤、二次复核与 15 题 4 场景量化评估。'
+status: completed
+statusLabel: 已完成 · 15 题评测 5.00 / 4.87
+startDate: '2026-11-28'
+updatedDate: '2026-11-28'
+tags: ['RAG', 'BM25', 'FAISS', 'LangChain', 'BGE', 'Eval']
+---
+import RecipeRagViz from '../../components/RecipeRagViz.astro';
+import ExperimentFlow from '../../components/ExperimentFlow.astro';
+import { recipeRagFlow } from '../../data/experiment-flows';
+
+## 15 题量化评估看板
+
+<RecipeRagViz />
+
+## 混合检索与复核链
+
+<ExperimentFlow flow={recipeRagFlow} headingLevel="h3" />
+
+## 核心源码结构
+
+| 模块 | 路径 | 职责 |
+| --- | --- | --- |
+| 父子映射 | `rag_modules/data_loader.py` | Markdown 标题切块 + 10 类菜品 × 5 级难度索引 |
+| 向量索引 | `rag_modules/vector_index.py` | 本地 `BAAI/bge-small-zh-v1.5` FAISS 持久化与子集过滤 |
+| 混合检索 | `rag_modules/hybrid_retriever.py` | 预过滤 + `jieba` `BM25Okapi` / FAISS RRF 融合 |
+| 路由与复核 | `rag_modules/query_pipeline.py` | `List / Detail / General` 路由、`review_chain` 二次检索与流式输出 |
+| 评测与测试 | `eval/run_eval.py` · `tests/` | 15 题自动评测（忠实度 5.00 / 相关性 4.87）+ 5 组单元测试 |

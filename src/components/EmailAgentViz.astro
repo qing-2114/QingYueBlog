@@ -1,0 +1,227 @@
+---
+const scenarios = [
+  {
+    id: 'ignore',
+    tab: '01 · 营销群发',
+    subject: 'Weekly SaaS Newsletter & Promo',
+    route: 'IGNORE',
+    tone: 'muted',
+    stages: ['triage', 'end'],
+    tool: '不调用工具',
+    hitl: '直接归档，零人工打扰',
+    memory: '读取 triage_preferences（无写入）',
+    file: 'email_assistant_hitl_memory.py · triage_router',
+  },
+  {
+    id: 'notify',
+    tab: '02 · 维护通知',
+    subject: 'Scheduled maintenance - database downtime',
+    route: 'NOTIFY',
+    tone: 'signal',
+    stages: ['triage', 'notify', 'end'],
+    tool: 'Agent Inbox 通知卡',
+    hitl: 'interrupt() 暂停：支持 ignore 或补充指示转回复',
+    memory: '若用户转回复或忽略，更新 triage_preferences',
+    file: 'email_assistant_hitl_memory.py · triage_interrupt_handler',
+  },
+  {
+    id: 'respond',
+    tab: '03 · 会议邀约',
+    subject: 'Quick question about API docs & Tuesday sync',
+    route: 'RESPOND',
+    tone: 'accent',
+    stages: ['triage', 'agent', 'hitl', 'memory', 'end'],
+    tool: 'check_calendar_availability → write_email / schedule_meeting',
+    hitl: '敏感外发前中断：支持 accept / edit / response / ignore',
+    memory: '根据修改与反馈实时更新 response_preferences / cal_preferences',
+    file: 'email_assistant_hitl_memory.py · interrupt_handler + update_memory',
+  },
+];
+
+const pipeline = [
+  { id: 'triage', label: '分诊路由' },
+  { id: 'notify', label: '通知中断' },
+  { id: 'agent', label: '回复代理' },
+  { id: 'hitl', label: '工具审批' },
+  { id: 'memory', label: '记忆更新' },
+  { id: 'end', label: 'Done / END' },
+];
+---
+
+<section class="viz-card email-viz" aria-label="Email Agent 交互分诊演示" data-email-viz>
+  <div class="viz-head">
+    <div>
+      <p class="eyebrow">INTERACTIVE TRIAGE / 邮件分诊模拟</p>
+      <h3>点选邮件类型，观察路由、中断与记忆更新</h3>
+    </div>
+    <div class="viz-tabs" role="tablist" aria-label="邮件场景切换">
+      {scenarios.map((s, i) => (
+        <button
+          type="button"
+          role="tab"
+          aria-selected={i === 2 ? 'true' : 'false'}
+          class:list={['viz-tab', { active: i === 2 }]}
+          data-scenario={JSON.stringify(s)}
+        >
+          {s.tab}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <div class="email-stage">
+    <div class="stage-track" aria-label="当前激活链路">
+      {pipeline.map((step, i) => (
+        <>
+          <span
+            class:list={['stage-pill', { active: scenarios[2].stages.includes(step.id) }]}
+            data-stage-pill={step.id}
+          >
+            {step.label}
+          </span>
+          {i < pipeline.length - 1 && <span class="stage-arrow" aria-hidden="true">→</span>}
+        </>
+      ))}
+    </div>
+
+    <dl class="email-readout" aria-live="polite">
+      <div><dt>示例邮件</dt><dd data-field="subject">{scenarios[2].subject}</dd></div>
+      <div><dt>分诊决策</dt><dd><strong data-field="route">{scenarios[2].route}</strong></dd></div>
+      <div><dt>工具动作</dt><dd data-field="tool">{scenarios[2].tool}</dd></div>
+      <div><dt>人工介入</dt><dd data-field="hitl">{scenarios[2].hitl}</dd></div>
+      <div><dt>BaseStore 记忆</dt><dd data-field="memory">{scenarios[2].memory}</dd></div>
+      <div><dt>源码位置</dt><dd><code data-field="file">{scenarios[2].file}</code></dd></div>
+    </dl>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-email-viz]').forEach((root) => {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-scenario]')];
+    const pills = [...root.querySelectorAll<HTMLElement>('[data-stage-pill]')];
+    const setScenario = (btn: HTMLButtonElement) => {
+      const data = JSON.parse(btn.dataset.scenario ?? '{}');
+      tabs.forEach((t) => {
+        const active = t === btn;
+        t.classList.toggle('active', active);
+        t.setAttribute('aria-selected', String(active));
+      });
+      pills.forEach((p) => p.classList.toggle('active', (data.stages ?? []).includes(p.dataset.stagePill)));
+      for (const key of ['subject', 'route', 'tool', 'hitl', 'memory', 'file']) {
+        const el = root.querySelector(`[data-field="${key}"]`);
+        if (el) el.textContent = data[key] ?? '';
+      }
+    };
+    tabs.forEach((btn) => btn.addEventListener('click', () => setScenario(btn)));
+  });
+</script>
+
+<style>
+  .viz-card {
+    margin: var(--space-l) 0;
+    padding: var(--space-m);
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .viz-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-s);
+    margin-bottom: var(--space-m);
+  }
+  .viz-head h3 {
+    margin: var(--space-3xs) 0 0;
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 400;
+  }
+  .viz-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3xs);
+  }
+  .viz-tab {
+    min-height: 40px;
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    cursor: pointer;
+    transition: color var(--motion-fast), border-color var(--motion-fast), background-color var(--motion-fast);
+  }
+  .viz-tab:hover { color: var(--ink); border-color: var(--line-strong); }
+  .viz-tab.active { color: var(--accent-on); background: var(--accent); border-color: var(--accent); }
+
+  .stage-track {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2xs);
+    padding: var(--space-s);
+    border: 1px solid var(--line);
+    background: var(--surface-sunk);
+    margin-bottom: var(--space-m);
+  }
+  .stage-pill {
+    padding: 0.3rem 0.65rem;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    opacity: 0.45;
+    transition: opacity var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast), transform var(--motion-fast);
+  }
+  .stage-pill.active {
+    opacity: 1;
+    border-color: var(--accent);
+    color: var(--ink);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .stage-arrow {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+  }
+
+  .email-readout {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--space-l);
+    margin: 0;
+  }
+  .email-readout > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding-block: var(--space-2xs);
+    border-bottom: 1px solid var(--line);
+  }
+  .email-readout dt {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+  }
+  .email-readout dd {
+    margin: 0;
+    color: var(--ink);
+    font-size: var(--step--1);
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+  .email-readout strong {
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+  }
+
+  @media (max-width: 720px) {
+    .email-readout { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .viz-tab, .stage-pill { transition: none; }
+  }
+</style>

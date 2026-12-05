@@ -17,12 +17,33 @@ const projects = (await getCollection('projects')).sort(
 const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
 const pad = (value: number) => String(value).padStart(2, '0');
 const formatDate = (date: Date) => date.toLocaleDateString('zh-CN');
-const kicker = (id: string) =>
-    id === 'rag-multi-agent'
-        ? 'DEEP RESEARCH / 多智能体系统'
-        : id === 'my-hello-agent'
-            ? 'AGENT EXPERIMENTS / 智能体实验'
-            : 'PRODUCT STUDY / 产品实践';
+const kickerMap: Record<string, string> = {
+    'my-fastapi': 'BACKEND TRACK / 后端工程',
+    'rag-multi-agent': 'DEEP RESEARCH / 多智能体系统',
+    'my-rag-system': 'HYBRID RAG / 独立系统',
+    'all-in-rag': 'RAG EXPERIMENTS / 检索增强专题',
+    'email-agent-from-scratch': 'EMAIL AGENT / 智能体专题',
+    'my-hello-agent': 'AGENT EXPERIMENTS / 智能体实验',
+    'grok-build-web': 'PRODUCT STUDY / 产品实践',
+};
+const ctaMap: Record<string, string> = {
+    'my-fastapi': '查看进度与模型演示',
+    'rag-multi-agent': '探索双层链路与评测',
+    'my-rag-system': '查看 15 题评测看板',
+    'all-in-rag': '查看 C1–C7 章节地图',
+    'email-agent-from-scratch': '体验分诊与中断演示',
+    'my-hello-agent': '探索实验链路',
+    'grok-build-web': '查看项目档案',
+};
+const kicker = (id: string) => kickerMap[id] ?? 'PROJECT / 项目档案';
+const ctaText = (id: string) => ctaMap[id] ?? '查看项目档案';
+const fastapiCells = [
+    { id: '01', state: 'done' }, { id: '02', state: 'done' }, { id: '03', state: 'active' },
+    { id: '04', state: 'todo' }, { id: '05', state: 'todo' }, { id: '06', state: 'todo' },
+    { id: '07', state: 'todo' }, { id: '08', state: 'todo' }, { id: '09', state: 'todo' },
+    { id: '10', state: 'todo' },
+];
+const allInRagChapters = ['C1 双框架', 'C3 窗口检索', 'C4 路由重排', 'C5 结构化', 'C6 评估集', 'C7 Agentic'];
 ---
 
 <!doctype html>
@@ -65,7 +86,7 @@ const kicker = (id: string) =>
                                     {project.data.tags.slice(0, 5).map((tag) => <li>{tag}</li>)}
                                 </ul>
                                 <a class="text-link" href={`${base}projects/${project.id}/`}>
-                                    {project.id === 'rag-multi-agent' ? '探索双层链路与评测' : project.id === 'my-hello-agent' ? '探索实验链路' : '查看项目档案'} <span aria-hidden="true">→</span>
+                                    {ctaText(project.id)} <span aria-hidden="true">→</span>
                                 </a>
                             </div>
 
@@ -83,6 +104,44 @@ const kicker = (id: string) =>
                                     <div class="experiment-preview">
                                         <ExperimentFlow flow={tripFlow} />
                                     </div>
+                                ) : project.id === 'my-fastapi' ? (
+                                    <a class="visual-preview" href={`${base}projects/${project.id}/`} aria-label="查看 FastAPI 10 章进度矩阵">
+                                        <div class="vp-head"><span>10 章 42 节进度</span><strong>9 / 42 · 21%</strong></div>
+                                        <div class="vp-bar"><i style="width: 21.4%"></i></div>
+                                        <div class="vp-grid-10">
+                                            {fastapiCells.map((c) => <span class:list={['vp-cell', c.state]}>Ch{c.id}</span>)}
+                                        </div>
+                                        <span class="preview-caption">交互进度矩阵 · 3.1 响应模型脱敏演示 <span aria-hidden="true">↗</span></span>
+                                    </a>
+                                ) : project.id === 'my-rag-system' ? (
+                                    <a class="visual-preview" href={`${base}projects/${project.id}/`} aria-label="查看菜谱 RAG 15 题评测指标">
+                                        <div class="vp-head"><span>15 题 4 场景量化评估</span><strong>5.00 / 4.87</strong></div>
+                                        <div class="vp-bars">
+                                            <div><label>忠实度 <b>5.00/5</b></label><span class="vp-bar"><i class="ok" style="width: 100%"></i></span></div>
+                                            <div><label>相关性 <b>4.87/5</b></label><span class="vp-bar"><i style="width: 97.4%"></i></span></div>
+                                            <div><label>路由 / 过滤 / 拒答 <b>100%</b></label><span class="vp-bar"><i class="ok" style="width: 100%"></i></span></div>
+                                            <div><label>父文档精确率 <b>88.9%</b></label><span class="vp-bar"><i class="loop" style="width: 88.9%"></i></span></div>
+                                        </div>
+                                        <span class="preview-caption">评测看板 · BM25 + FAISS RRF 混合检索 <span aria-hidden="true">↗</span></span>
+                                    </a>
+                                ) : project.id === 'all-in-rag' ? (
+                                    <a class="visual-preview" href={`${base}projects/${project.id}/`} aria-label="查看 All-in-RAG 章节地图">
+                                        <div class="vp-head"><span>C1–C7 动手改写</span><strong>19 文件（+508/-375）</strong></div>
+                                        <div class="vp-grid-6">
+                                            {allInRagChapters.map((label, idx) => <span class:list={['vp-chip', { active: idx === 5 }]}>{label}</span>)}
+                                        </div>
+                                        <span class="preview-caption">章节地图 · C7 LangGraph Agentic RAG <span aria-hidden="true">↗</span></span>
+                                    </a>
+                                ) : project.id === 'email-agent-from-scratch' ? (
+                                    <a class="visual-preview" href={`${base}projects/${project.id}/`} aria-label="查看 Email Agent 分诊与中断路由">
+                                        <div class="vp-head"><span>Ambient Email Agent</span><strong>3 路分诊 × HITL × BaseStore</strong></div>
+                                        <div class="vp-routes">
+                                            <span><em>IGNORE</em> 自动归档</span>
+                                            <span><em>NOTIFY</em> Agent Inbox 中断</span>
+                                            <span class="active"><em>RESPOND</em> 工具审批 → 记忆更新</span>
+                                        </div>
+                                        <span class="preview-caption">交互分诊模拟 · 完整 LangGraph 状态图 <span aria-hidden="true">↗</span></span>
+                                    </a>
                                 ) : null}
                             </div>
                         </div>
@@ -289,6 +348,115 @@ const kicker = (id: string) =>
     }
     .experiment-preview :global(.experiment-flow) {
         margin: 0;
+    }
+
+    .visual-preview {
+        display: block;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        text-decoration: none;
+        transition: border-color var(--motion-fast);
+    }
+    .visual-preview:is(:hover, :focus-visible) {
+        border-color: var(--accent);
+    }
+    .vp-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--space-s);
+        padding: var(--space-s) var(--space-m) var(--space-2xs);
+        font-family: var(--font-mono);
+        font-size: var(--step--2);
+        color: var(--muted);
+    }
+    .vp-head strong {
+        color: var(--accent-text);
+        font-variant-numeric: tabular-nums;
+    }
+    .vp-bar {
+        display: block;
+        height: 8px;
+        margin: 0 var(--space-m) var(--space-s);
+        background: var(--surface-sunk);
+        border: 1px solid var(--line);
+        overflow: hidden;
+    }
+    .vp-bar i {
+        display: block;
+        height: 100%;
+        background: var(--accent);
+    }
+    .vp-bar i.ok { background: var(--diagram-finish); }
+    .vp-bar i.loop { background: var(--diagram-loop); }
+    .vp-grid-10 {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 6px;
+        padding: 0 var(--space-m) var(--space-m);
+    }
+    .vp-cell {
+        padding: 0.35rem 0.4rem;
+        border: 1px solid var(--line);
+        background: var(--surface-sunk);
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        text-align: center;
+        color: var(--muted);
+    }
+    .vp-cell.done { color: var(--diagram-finish-ink); box-shadow: inset 0 2px 0 var(--diagram-finish); }
+    .vp-cell.active { color: var(--accent-text); border-color: var(--accent); background: var(--accent-soft); }
+    .vp-bars {
+        display: grid;
+        gap: var(--space-2xs);
+        padding: var(--space-2xs) var(--space-m) var(--space-m);
+    }
+    .vp-bars label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.2rem;
+        font-size: var(--step--2);
+        color: var(--ink-2);
+    }
+    .vp-bars label b { font-family: var(--font-mono); font-weight: 500; color: var(--ink); }
+    .vp-bars .vp-bar { margin: 0; }
+    .vp-grid-6 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-2xs);
+        padding: var(--space-2xs) var(--space-m) var(--space-m);
+    }
+    .vp-chip {
+        padding: 0.5rem 0.6rem;
+        border: 1px solid var(--line);
+        background: var(--surface-sunk);
+        font-family: var(--font-mono);
+        font-size: var(--step--2);
+        color: var(--ink-2);
+    }
+    .vp-chip.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
+    .vp-routes {
+        display: grid;
+        gap: var(--space-2xs);
+        padding: var(--space-2xs) var(--space-m) var(--space-m);
+    }
+    .vp-routes span {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        padding: 0.45rem 0.65rem;
+        border: 1px solid var(--line);
+        background: var(--surface-sunk);
+        font-size: var(--step--2);
+        color: var(--ink-2);
+    }
+    .vp-routes span.active { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+    .vp-routes em {
+        font-style: normal;
+        font-family: var(--font-mono);
+        color: var(--accent-text);
+        min-width: 4.5rem;
     }
 
     .lab-footnote {

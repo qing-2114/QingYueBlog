@@ -1,0 +1,209 @@
+---
+const scenes = [
+  {
+    id: 'overall',
+    label: '整体 (15题)',
+    bars: [
+      { name: '忠实度', value: '5.00 / 5', pct: 100, tone: 'success' },
+      { name: '相关性', value: '4.87 / 5', pct: 97.4, tone: 'accent' },
+      { name: '父文档精确率', value: '88.9%', pct: 88.9, tone: 'main' },
+      { name: '父文档召回率', value: '84.2%', pct: 84.2, tone: 'loop' },
+    ],
+    note: '路由正确率 100% · 过滤遵从率 100% · 无答案拒答 100% · 列表达标率 85.7%',
+  },
+  {
+    id: 'list',
+    label: '列表 (3题)',
+    bars: [
+      { name: '忠实度', value: '5.00 / 5', pct: 100, tone: 'success' },
+      { name: '相关性', value: '4.33 / 5', pct: 86.6, tone: 'accent' },
+      { name: '父文档精确率', value: '88.9%', pct: 88.9, tone: 'main' },
+      { name: '父文档召回率', value: '66.7%', pct: 66.7, tone: 'loop' },
+    ],
+    note: '唯一扣分在 L02：未编造（5/5），但检索混入候选外的“微波炉鸡蛋羹”而漏掉“西红柿炒鸡蛋”（相关性 3/5）。',
+  },
+  {
+    id: 'detail',
+    label: '做法 (5题)',
+    bars: [
+      { name: '忠实度', value: '5.00 / 5', pct: 100, tone: 'success' },
+      { name: '相关性', value: '5.00 / 5', pct: 100, tone: 'accent' },
+      { name: '父文档精确率', value: '80.0%', pct: 80.0, tone: 'main' },
+      { name: '父文档召回率', value: '100.0%', pct: 100, tone: 'loop' },
+    ],
+    note: '宫保鸡丁、白灼虾火候、蒸箱鸡蛋羹、凉拌黄瓜配比、麻婆豆腐咸鸭蛋处理全部 5/5 命中。',
+  },
+  {
+    id: 'filter',
+    label: '过滤 (4题)',
+    bars: [
+      { name: '忠实度', value: '5.00 / 5', pct: 100, tone: 'success' },
+      { name: '相关性', value: '5.00 / 5', pct: 100, tone: 'accent' },
+      { name: '父文档精确率', value: '100.0%', pct: 100, tone: 'main' },
+      { name: '父文档召回率', value: '77.5%', pct: 77.5, tone: 'loop' },
+    ],
+    note: 'BM25 与 FAISS 双路预过滤严格遵守 10 类菜品 × 5 级难度约束，过滤遵从率 100%。',
+  },
+  {
+    id: 'refuse',
+    label: '无答案拒答 (3题)',
+    bars: [
+      { name: '忠实度', value: '5.00 / 5', pct: 100, tone: 'success' },
+      { name: '相关性', value: '5.00 / 5', pct: 100, tone: 'accent' },
+      { name: '拒答通过率', value: '100.0%', pct: 100, tone: 'main' },
+      { name: '幻觉率', value: '0.0%', pct: 0, tone: 'loop' },
+    ],
+    note: '库外菜谱（月球陨石炖豆腐）、缺失热量数据、空过滤候选均诚实拒答，不编造做法。',
+  },
+];
+---
+
+<section class="viz-card recipe-viz" aria-label="菜谱 RAG 15 题评测看板" data-recipe-viz>
+  <div class="viz-head">
+    <div>
+      <p class="eyebrow">EVAL DASHBOARD / 15 题 4 场景实测</p>
+      <h3>切换场景查看忠实度、相关性与父文档命中率</h3>
+    </div>
+    <div class="viz-tabs" role="tablist" aria-label="评测场景筛选">
+      {scenes.map((s, i) => (
+        <button
+          type="button"
+          role="tab"
+          aria-selected={i === 0 ? 'true' : 'false'}
+          class:list={['viz-tab', { active: i === 0 }]}
+          data-scene={JSON.stringify(s)}
+        >
+          {s.label}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <div class="bar-list" aria-live="polite">
+    {scenes[0].bars.map((bar, idx) => (
+      <div class="bar-row" data-bar-row={idx}>
+        <div class="bar-meta">
+          <span data-bar-name>{bar.name}</span>
+          <strong data-bar-val>{bar.value}</strong>
+        </div>
+        <div class="bar-track">
+          <div class:list={['bar-fill', bar.tone]} data-bar-fill style={`width: ${bar.pct}%`}></div>
+        </div>
+      </div>
+    ))}
+  </div>
+
+  <p class="scene-note" data-scene-note>{scenes[0].note}</p>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-recipe-viz]').forEach((root) => {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-scene]')];
+    const rows = [...root.querySelectorAll<HTMLElement>('[data-bar-row]')];
+    const noteEl = root.querySelector('[data-scene-note]')!;
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const scene = JSON.parse(tab.dataset.scene ?? '{}');
+        tabs.forEach((t) => {
+          const active = t === tab;
+          t.classList.toggle('active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+        (scene.bars ?? []).forEach((bar: { name: string; value: string; pct: number }, i: number) => {
+          const row = rows[i];
+          if (!row) return;
+          row.querySelector('[data-bar-name]')!.textContent = bar.name;
+          row.querySelector('[data-bar-val]')!.textContent = bar.value;
+          const fill = row.querySelector<HTMLElement>('[data-bar-fill]')!;
+          fill.style.width = `${bar.pct}%`;
+        });
+        noteEl.textContent = scene.note ?? '';
+      });
+    });
+  });
+</script>
+
+<style>
+  .viz-card {
+    margin: var(--space-l) 0;
+    padding: var(--space-m);
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .viz-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-s);
+    margin-bottom: var(--space-m);
+  }
+  .viz-head h3 {
+    margin: var(--space-3xs) 0 0;
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 400;
+  }
+  .viz-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3xs);
+  }
+  .viz-tab {
+    min-height: 38px;
+    padding: 0.3rem 0.65rem;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    cursor: pointer;
+    transition: color var(--motion-fast), border-color var(--motion-fast), background-color var(--motion-fast);
+  }
+  .viz-tab:hover { color: var(--ink); border-color: var(--line-strong); }
+  .viz-tab.active { color: var(--accent-on); background: var(--accent); border-color: var(--accent); }
+
+  .bar-list {
+    display: grid;
+    gap: var(--space-s);
+  }
+  .bar-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 0.3rem;
+    font-size: var(--step--1);
+  }
+  .bar-meta strong {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .bar-track {
+    height: 10px;
+    background: var(--surface-sunk);
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    transition: width 320ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .bar-fill.success { background: var(--diagram-finish); }
+  .bar-fill.accent { background: var(--accent); }
+  .bar-fill.main { background: var(--ink); }
+  .bar-fill.loop { background: var(--diagram-loop); }
+
+  .scene-note {
+    margin: var(--space-m) 0 0;
+    padding-left: var(--space-s);
+    border-left: 2px solid var(--accent);
+    color: var(--ink-2);
+    font-size: var(--step--1);
+    line-height: 1.75;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .viz-tab, .bar-fill { transition: none; }
+  }
+</style>

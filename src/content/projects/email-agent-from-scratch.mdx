@@ -1,0 +1,30 @@
+---
+title: 'Email Agent · Agents from Scratch 实践'
+description: '基于 LangChain「agents-from-scratch」拆解 Ambient 邮件代理：分诊路由、LangSmith 评测、Agent Inbox 人工中断审批与 BaseStore 长期记忆学习。'
+status: completed
+statusLabel: 专题拆解 · Triage / Eval / HITL / Memory
+startDate: '2026-11-10'
+updatedDate: '2026-11-23'
+tags: ['LangGraph', 'Email Agent', 'HITL', 'Memory', 'LangSmith']
+source: 'https://github.com/langchain-ai/agents-from-scratch'
+---
+import EmailAgentViz from '../../components/EmailAgentViz.astro';
+import ExperimentFlow from '../../components/ExperimentFlow.astro';
+import { emailAgentFlow } from '../../data/experiment-flows';
+
+## 交互分诊与记忆反馈
+
+<EmailAgentViz />
+
+## 完整状态图
+
+<ExperimentFlow flow={emailAgentFlow} headingLevel="h3" />
+
+## 源码模块定位
+
+| 模块 | 文件路径 | 核心职责 |
+| --- | --- | --- |
+| 分诊与代理 | `notebooks/agent.ipynb` · `src/email_assistant/email_assistant.py` | 三分类分诊 + 邮件/日历工具调用 |
+| 自动化评测 | `notebooks/evaluation.ipynb` · `eval/evaluate_triage.py` | Pytest + LangSmith 检验分诊与回复 |
+| 人工中断 | `notebooks/hitl.ipynb` · `email_assistant_hitl.py` | `interrupt()` 接入 Agent Inbox 审批 |
+| 记忆与 Gmail | `notebooks/memory.ipynb` · `email_assistant_hitl_memory_gmail.py` | `BaseStore` 反馈学习 + Gmail / Cron |

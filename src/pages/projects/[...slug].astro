@@ -17,6 +17,23 @@ const { Content, headings } = await render(project);
 const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
 const isAgent = project.id === 'my-hello-agent';
 const isDeepResearch = project.id === 'rag-multi-agent';
+const isWideProject = isAgent || isDeepResearch || ['email-agent-from-scratch', 'all-in-rag', 'my-rag-system', 'my-fastapi'].includes(project.id);
+const eyebrowMap: Record<string, string> = {
+    'my-hello-agent': 'AGENT EXPERIMENTS / 智能体实验',
+    'rag-multi-agent': 'DEEP RESEARCH / 多智能体系统',
+    'email-agent-from-scratch': 'EMAIL AGENT / 智能体专题',
+    'all-in-rag': 'RAG EXPERIMENTS / 检索增强专题',
+    'my-rag-system': 'HYBRID RAG / 独立系统',
+    'my-fastapi': 'BACKEND TRACK / 后端工程',
+    'grok-build-web': 'PRODUCT STUDY / 产品实践',
+};
+const sourceLabelMap: Record<string, string> = {
+    'my-hello-agent': '学习来源 · Hello Agents',
+    'email-agent-from-scratch': '学习来源 · agents-from-scratch',
+    'all-in-rag': '学习来源 · all-in-rag',
+};
+const projectEyebrow = eyebrowMap[project.id] ?? 'PROJECT / 项目档案';
+const sourceLabel = sourceLabelMap[project.id] ?? '学习来源';
 const projectNavigation = isAgent
     ? [
         { label: '项目概览', id: 'agent-overview' },
@@ -43,7 +60,7 @@ const projectNavigation = isAgent
     </head>
     <body>
         <Header />
-        <main id="main-content" class:list={['project-page', { 'agent-project': isAgent || isDeepResearch }]}>
+        <main id="main-content" class:list={['project-page', { 'agent-project': isWideProject }]}>
             <nav class="breadcrumb" aria-label="当前位置">
                 <a href={`${base}projects/`}>实验与项目</a>
                 <span aria-hidden="true">/</span>
@@ -51,7 +68,7 @@ const projectNavigation = isAgent
             </nav>
             <header class="project-header">
                 <div class="project-title">
-                    <p class="eyebrow">{isDeepResearch ? 'DEEP RESEARCH / 多智能体系统' : isAgent ? 'AGENT EXPERIMENTS / 智能体实验' : 'PRODUCT STUDY / 产品实践'}</p>
+                    <p class="eyebrow">{projectEyebrow}</p>
                     <h1>{project.data.title}</h1>
                     <p class="summary">{project.data.description}</p>
                     <ul class="tag-row" aria-label="项目技术标签">
@@ -65,7 +82,7 @@ const projectNavigation = isAgent
                         {project.data.updatedDate && <div><dt>更新</dt><dd><time datetime={project.data.updatedDate.toISOString()}>{project.data.updatedDate.toLocaleDateString('zh-CN')}</time></dd></div>}
                     </dl>
                     {project.data.repo && <a class="source-link" href={project.data.repo} target="_blank" rel="noreferrer">查看 GitHub 源码 <span aria-hidden="true">↗</span></a>}
-                    {project.data.source && <a class="source-link" href={project.data.source} target="_blank" rel="noreferrer">学习来源 · Hello Agents <span aria-hidden="true">↗</span></a>}
+                    {project.data.source && <a class="source-link" href={project.data.source} target="_blank" rel="noreferrer">{sourceLabel} <span aria-hidden="true">↗</span></a>}
                 </aside>
             </header>
 
@@ -305,6 +322,30 @@ const projectNavigation = isAgent
         height: auto;
         margin: var(--space-m) 0;
         border: 1px solid var(--line);
+    }
+    .project-prose :global(table) {
+        display: block;
+        width: 100%;
+        margin: var(--space-m) 0;
+        overflow-x: auto;
+        border-collapse: collapse;
+        font-size: var(--step--1);
+        font-variant-numeric: tabular-nums;
+    }
+    .project-prose :global(th),
+    .project-prose :global(td) {
+        min-width: 110px;
+        padding: 0.65rem 0.85rem;
+        border: 1px solid var(--line);
+        text-align: left;
+        line-height: 1.6;
+    }
+    .project-prose :global(th) {
+        color: var(--ink);
+        background: var(--surface-sunk);
+        font-family: var(--font-mono);
+        font-size: var(--step--2);
+        font-weight: 500;
     }
     /* Anchored sections clear the sticky header the same way everywhere. */
     .project-body :global(.experiment-flow),
