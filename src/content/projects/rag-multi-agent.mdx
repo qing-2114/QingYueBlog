@@ -1,0 +1,14 @@
+---
+title: 'Deep Research Agent · 混合架构与评测'
+description: '采用「宏观 LangGraph 状态机 × 微观自研 Pi 风格 Harness」的 Local-First RAG + 多源 WebSearch 深度研究系统，集成异构黑盒 Verifier、Hermes 三层记忆、FastAPI SSE 工作台与 20 题 4 维消融评测。'
+status: active
+statusLabel: 持续迭代 · 评测调优中
+startDate: '2026-12-02'
+updatedDate: '2026-12-05'
+tags: ['Multi-Agent', 'LangGraph', 'RAG', 'FAISS', 'FastAPI', 'SSE', 'Prompt Cache', 'Eval']
+---
+## 从「能跑通研究流程」到「可量化审计的多智能体系统」
+
+继 Hello Agents 第十四章的顺序研究助手与独立菜谱混合 RAG（`my-rag-system`）之后，`rag-multi-agent` 试图正面回答更难的工程问题：如何让并发子代理既不互相污染上下文、又保护 Prompt Prefix Cache；如何让本地索引与公网检索协同工作，且每一处角标引用都能被程序回查；以及在真实 20 题消融里，多智能体到底比单 Agent 多赚到了什么、又把成本和失败率暴露在哪里。
+
+下面先用两张可播放流程图拆解宏观编排与微观内核，再给出检索、记忆与实证评测结果。

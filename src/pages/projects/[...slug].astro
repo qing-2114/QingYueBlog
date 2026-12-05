@@ -4,6 +4,7 @@ import BaseHead from '../../components/BaseHead.astro';
 import Footer from '../../components/Footer.astro';
 import Header from '../../components/Header.astro';
 import AgentProject from '../../components/AgentProject.astro';
+import DeepResearchProject from '../../components/DeepResearchProject.astro';
 
 export async function getStaticPaths() {
     const projects = await getCollection('projects');
@@ -15,6 +16,7 @@ const project = Astro.props;
 const { Content, headings } = await render(project);
 const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
 const isAgent = project.id === 'my-hello-agent';
+const isDeepResearch = project.id === 'rag-multi-agent';
 const projectNavigation = isAgent
     ? [
         { label: '项目概览', id: 'agent-overview' },
@@ -23,7 +25,15 @@ const projectNavigation = isAgent
         { label: '学习路径', id: 'learning-path' },
         { label: '源码与验证', id: 'agent-evidence' },
     ]
-    : headings.filter((heading) => heading.depth === 2).map((heading) => ({ label: heading.text, id: heading.slug }));
+    : isDeepResearch
+        ? [
+            { label: '项目概览', id: 'dr-overview' },
+            { label: '双层架构', id: 'dr-orchestration' },
+            { label: '检索与记忆', id: 'dr-rag-memory' },
+            { label: '评测与调优', id: 'dr-eval' },
+            { label: '演进脉络', id: 'dr-roadmap' },
+        ]
+        : headings.filter((heading) => heading.depth === 2).map((heading) => ({ label: heading.text, id: heading.slug }));
 ---
 
 <!doctype html>
@@ -33,7 +43,7 @@ const projectNavigation = isAgent
     </head>
     <body>
         <Header />
-        <main id="main-content" class:list={['project-page', { 'agent-project': isAgent }]}>
+        <main id="main-content" class:list={['project-page', { 'agent-project': isAgent || isDeepResearch }]}>
             <nav class="breadcrumb" aria-label="当前位置">
                 <a href={`${base}projects/`}>实验与项目</a>
                 <span aria-hidden="true">/</span>
@@ -41,7 +51,7 @@ const projectNavigation = isAgent
             </nav>
             <header class="project-header">
                 <div class="project-title">
-                    <p class="eyebrow">{isAgent ? 'AGENT EXPERIMENTS / 智能体实验' : 'PRODUCT STUDY / 产品实践'}</p>
+                    <p class="eyebrow">{isDeepResearch ? 'DEEP RESEARCH / 多智能体系统' : isAgent ? 'AGENT EXPERIMENTS / 智能体实验' : 'PRODUCT STUDY / 产品实践'}</p>
                     <h1>{project.data.title}</h1>
                     <p class="summary">{project.data.description}</p>
                     <ul class="tag-row" aria-label="项目技术标签">
@@ -60,8 +70,8 @@ const projectNavigation = isAgent
             </header>
 
             {projectNavigation.length > 0 && (
-                <nav class="project-navigation" aria-label={isAgent ? 'Hello Agents 阅读导航' : '项目内容目录'}>
-                    <span>{isAgent ? '阅读导航' : '内容索引'}</span>
+                <nav class="project-navigation" aria-label={isDeepResearch ? 'Deep Research 阅读导航' : isAgent ? 'Hello Agents 阅读导航' : '项目内容目录'}>
+                    <span>{isAgent || isDeepResearch ? '阅读导航' : '内容索引'}</span>
                     <ul>
                         {projectNavigation.map((item) => <li><a href={`#${item.id}`}>{item.label}</a></li>)}
                     </ul>
@@ -69,8 +79,9 @@ const projectNavigation = isAgent
             )}
 
             <div class="project-body">
-                <article class="project-prose" id={isAgent ? 'agent-overview' : undefined}><Content /></article>
+                <article class="project-prose" id={isAgent ? 'agent-overview' : isDeepResearch ? 'dr-overview' : undefined}><Content /></article>
                 {isAgent && <AgentProject />}
+                {isDeepResearch && <DeepResearchProject />}
                 {project.data.source && (
                     <p class="source-note">学习来源：<a href={project.data.source} rel="noreferrer">{project.data.source}</a></p>
                 )}

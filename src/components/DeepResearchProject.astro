@@ -1,0 +1,522 @@
+---
+import ExperimentFlow from './ExperimentFlow.astro';
+import { deepResearchGraphFlow, deepResearchHarnessFlow } from '../data/experiment-flows';
+
+const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
+
+const specs = [
+  {
+    index: '01',
+    title: 'Local-First 混合检索',
+    file: 'research/rag/store.py · retriever.py',
+    points: [
+      'SQLite WAL 存多级目录树 sections 与 jieba 预分词 FTS5，FAISS IndexIDMap2(IndexFlatIP) 存本地 BAAI/bge-m3 FP16 向量。',
+      '支持增量入库、同步校验与三层去重（同章节去重、单文档上限、语义/近似文本去重与可选 MMR）。',
+      '本地覆盖不足时按 Tavily → DeepSeek WebSearch → DuckDuckGo 自动回退，并写 SHA256 原子快照缓存。',
+    ],
+  },
+  {
+    index: '02',
+    title: '异构多角色路由与 Verifier 收敛',
+    file: 'core/llm/router.py · research/agents/verifier.py',
+    points: [
+      'lead / research / verifier / utility 四角色独立配置模型、Base URL 与降级链，密钥由 SecretStr 承载。',
+      '4 类专长子代理（文献、工程基准、前沿动态、综合对比）并行产出带 [LOCAL:...] / [WEB:...] 硬校验引文的草稿。',
+      'Verifier 采用程序 100% 引文预检 + 异构模型三级严重度（critical / major / minor）分级 + 代码级硬门控，避免无限挑刺。',
+    ],
+  },
+  {
+    index: '03',
+    title: 'Hermes 三层有界记忆与工作台',
+    file: 'research/memory/ · interfaces/api.py',
+    points: [
+      '热记忆（USER_PREF ≤ 1000 / GLOSSARY ≤ 1200 字符 + 热度淘汰）、情节证据库（≤ 200 张）与自进化 Skill（≤ 24 个）。',
+      'FastAPI POST+SSE 工作台实时呈现 8 节点进度流水线、角标引文溯源卡片与研究历史管理。',
+      '独立 /memory 页面管理热记忆与 Skill；CLI 支持 --auto 与按 run_id 跨进程 --resume 续跑。',
+    ],
+  },
+];
+
+const replayRows = [
+  { tool: 'hybrid_search', total: '199', before: '198', after: '73' },
+  { tool: 'web_search', total: '70', before: '67', after: '1' },
+  { tool: 'list_docs', total: '34', before: '30', after: '0' },
+  { tool: 'read_section', total: '34', before: '11', after: '11' },
+  { tool: 'get_doc_outline', total: '27', before: '18', after: '7' },
+  { tool: '合计', total: '364', before: '324（89.0%）', after: '92（25.3%）' },
+];
+
+const ablationRows = [
+  { arch: '单轮 RAG', delivery: '20 / 20', faithfulness: '7.83', relevance: '5.78', coverage: '33.2%', wall: '27.6 s' },
+  { arch: '单 Agent 多步', delivery: '19 / 20', faithfulness: '5.98', relevance: '8.30', coverage: '78.6%', wall: '80.1 s' },
+  { arch: 'Multi-Agent Local-First', delivery: '10 / 20', faithfulness: '6.99', relevance: '8.35', coverage: '85.0%', wall: '361.9 s' },
+];
+
+const relatedTrack = [
+  {
+    step: 'PRE-01',
+    name: 'all-in-rag & my-rag-system',
+    status: '已完成 · 2026-11-28',
+    detail: '先跟完 Datawhale All-in-RAG C1/C3–C7，再独立完成菜谱混合 RAG（jieba BM25 + bge-small-zh-v1.5 FAISS RRF + 父子映射）；15 题评测忠实度 5.00/5、相关性 4.87/5，路由/过滤/拒答均 100%。',
+  },
+  {
+    step: 'NEXT-01',
+    name: 'ai-hub-backend & my-FastAPI',
+    status: '进行中 · 2026-12-05',
+    detail: '将 AI 应用能力向后端工程延伸：ai-hub-backend 已完成技术设计文档与 PostgreSQL 16 Schema；my-FastAPI 按 10 章 42 节计划推进，已完成第 1–2 章全部 9 节与练习，当前在 3.1 响应模型与状态码。',
+  },
+];
+---
+
+<div class="dr-content">
+  <dl class="metric-strip" aria-label="核心实测指标">
+    <div>
+      <dt>历史终稿评分</dt>
+      <dd><strong>7.43 / 8.35</strong><span>忠实度 / 相关度（满分 10，6 份终稿）</span></dd>
+    </div>
+    <div>
+      <dt>引文可定位率</dt>
+      <dd><strong>153 / 153</strong><span>SQLite 章节或网页快照全量定位</span></dd>
+    </div>
+    <div>
+      <dt>工具截断调优</dt>
+      <dd><strong>89.0% → 25.3%</strong><span>364 次历史工具调用同输入回放</span></dd>
+    </div>
+    <div>
+      <dt>工程验证</dt>
+      <dd><strong>111 项通过</strong><span>pytest 离线回归 + ruff 静态检查</span></dd>
+    </div>
+  </dl>
+
+  <section class="dr-section" id="dr-orchestration" aria-labelledby="dr-orchestration-title">
+    <header class="section-heading">
+      <div>
+        <p class="eyebrow">01 / DUAL-LAYER ARCHITECTURE</p>
+        <h2 id="dr-orchestration-title">宏观状态机 × 微观 Pi 风格 Harness</h2>
+      </div>
+      <span class="status-label">点击节点可暂停并查看源码定位</span>
+    </header>
+    <p class="section-intro">
+      为了兼顾长流程可恢复性与子代理单步可控性，系统将编排拆成两层：外层用 LangGraph 管 8 节点状态流转、HITL 审批与 SQLite 检查点；内层参考 <code>pi</code> 自研轻量异步 Harness，管前缀缓存、工具安检和上下文压缩。
+    </p>
+    <ExperimentFlow flow={deepResearchGraphFlow} headingLevel="h3" />
+    <ExperimentFlow flow={deepResearchHarnessFlow} headingLevel="h3" />
+  </section>
+
+  <section class="dr-section" id="dr-rag-memory" aria-labelledby="dr-rag-memory-title">
+    <header class="section-heading">
+      <div>
+        <p class="eyebrow">02 / RETRIEVAL, ROUTING &amp; MEMORY</p>
+        <h2 id="dr-rag-memory-title">检索、异构核查与有界记忆</h2>
+      </div>
+    </header>
+    <div class="spec-grid">
+      {specs.map((spec) => (
+        <article class="spec-card">
+          <div class="spec-head">
+            <span class="spec-index">{spec.index}</span>
+            <h3>{spec.title}</h3>
+          </div>
+          <code class="spec-file">{spec.file}</code>
+          <ul>
+            {spec.points.map((point) => <li>{point}</li>)}
+          </ul>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="dr-section" id="dr-eval" aria-labelledby="dr-eval-title">
+    <header class="section-heading">
+      <div>
+        <p class="eyebrow">03 / EMPIRICAL EVALUATION</p>
+        <h2 id="dr-eval-title">量化评测、Bad Case 回放与真实瓶颈</h2>
+      </div>
+      <span class="status-label">20 题分层数据集 · 4 维消融</span>
+    </header>
+    <p class="section-intro">
+      相比只展示一次理想运行结果，这个项目把重心放在可复核的评测口径：分别统计历史终稿独立评分、364 次历史工具调用的同输入截断回放，以及 20 题（单文档、跨文档、冲突、时效、注入防御、库外边界）的架构消融。
+    </p>
+
+    <div class="table-block">
+      <h3>20 题架构对照（同题配对与全量尝试）</h3>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="20 题架构对照表，可横向滚动">
+        <table>
+          <thead>
+            <tr>
+              <th>架构配置</th>
+              <th>交付终稿 / 尝试</th>
+              <th>忠实度 / 10</th>
+              <th>相关度 / 10</th>
+              <th>要点覆盖率</th>
+              <th>平均墙钟</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ablationRows.map((row) => (
+              <tr>
+                <td>{row.arch}</td>
+                <td>{row.delivery}</td>
+                <td>{row.faithfulness}</td>
+                <td>{row.relevance}</td>
+                <td>{row.coverage}</td>
+                <td>{row.wall}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="result-note">
+        在单 Agent 与 Multi-Agent 均交付终稿的 10 个同题对上，忠实度为 <strong>5.67 → 6.99</strong>、相关度为 <strong>8.02 → 8.35</strong>；但 Multi-Agent 的 Trace Token 为单 Agent 的 3.90 倍，耗时约为 4.5 倍。10 次 Multi-Agent 未交付终稿的原因全部保留：8 次为 <code>verifier_model_failed</code>（含长报告审校超时），2 次为 <code>invalid_gap_analysis</code> 结构化校验失败。
+      </p>
+    </div>
+
+    <details class="eval-disclosure">
+      <summary>查看 364 次历史工具调用截断回放明细 <span>89.0% → 25.3%</span></summary>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="工具截断回放对照表，可横向滚动">
+        <table>
+          <thead>
+            <tr>
+              <th>工具</th>
+              <th>历史回放次数</th>
+              <th>修复前截断</th>
+              <th>修复后截断</th>
+            </tr>
+          </thead>
+          <tbody>
+            {replayRows.map((row) => (
+              <tr>
+                <td><code>{row.tool}</code></td>
+                <td>{row.total}</td>
+                <td>{row.before}</td>
+                <td>{row.after}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="disclosure-note">
+        同时修复了 Verifier 来源总预算越界（三份长终稿正文由 275k / 232k / 238k 字符约束至 ~70k 以内），以及前缀缓存命中字段与冷启动情节记忆隔离问题；research 角色历史输入前缀缓存命中率为 36.2%。
+      </p>
+    </details>
+  </section>
+
+  <section class="dr-section" id="dr-roadmap" aria-labelledby="dr-roadmap-title">
+    <header class="section-heading">
+      <div>
+        <p class="eyebrow">04 / LEARNING CONTINUITY</p>
+        <h2 id="dr-roadmap-title">前后演进脉络</h2>
+      </div>
+    </header>
+    <div class="track-list">
+      {relatedTrack.map((item) => (
+        <article class="track-item">
+          <div class="track-meta">
+            <span class="track-step">{item.step}</span>
+            <strong>{item.name}</strong>
+            <span class="track-status">{item.status}</span>
+          </div>
+          <p>{item.detail}</p>
+        </article>
+      ))}
+    </div>
+    <p class="archive-note">
+      项目当前在本地工作区 <code>learning_space/rag-multi-agent</code> 持续迭代，重点推进 Verifier 长文本超时治理与结构化输出稳定性；完整学习复盘见
+      <a href={`${base}blog/rag-to-multi-agent-learning-log/`}>《从混合 RAG 到多智能体深度研究》 →</a>
+    </p>
+  </section>
+</div>
+
+<style>
+  .dr-content {
+    min-width: 0;
+  }
+
+  .metric-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0 0 var(--space-2xl);
+    border-block: 1px solid var(--line-ink);
+  }
+  .metric-strip > div {
+    min-width: 0;
+    padding: var(--space-m) var(--space-s);
+  }
+  .metric-strip > div + div {
+    border-left: 1px solid var(--line);
+  }
+  .metric-strip dt {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    letter-spacing: 0.08em;
+    margin-bottom: var(--space-2xs);
+  }
+  .metric-strip dd {
+    display: grid;
+    gap: var(--space-3xs);
+    margin: 0;
+  }
+  .metric-strip strong {
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: var(--step-1);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .metric-strip span {
+    color: var(--muted);
+    font-size: var(--step--2);
+    line-height: 1.6;
+  }
+
+  .dr-section {
+    margin-top: var(--space-2xl);
+    padding-top: var(--space-l);
+    border-top: 1px solid var(--line-ink);
+    scroll-margin-top: 6rem;
+  }
+  .section-heading {
+    gap: var(--space-s);
+    margin-bottom: var(--space-m);
+  }
+  .dr-section h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: 400;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+  }
+  .status-label {
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+  }
+  .section-intro {
+    max-width: 48rem;
+    margin: 0 0 var(--space-l);
+    color: var(--ink-2);
+    font-size: var(--step--1);
+    line-height: 1.85;
+  }
+
+  .spec-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-block: 1px solid var(--line);
+  }
+  .spec-card {
+    min-width: 0;
+    padding: var(--space-m);
+  }
+  .spec-card + .spec-card {
+    border-left: 1px solid var(--line);
+  }
+  .spec-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2xs);
+    margin-bottom: var(--space-2xs);
+  }
+  .spec-index {
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+  }
+  .spec-card h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--step-0);
+    font-weight: 400;
+    line-height: 1.45;
+  }
+  .spec-file {
+    display: inline-block;
+    margin-bottom: var(--space-s);
+    font-size: var(--step--2);
+    overflow-wrap: anywhere;
+  }
+  .spec-card ul {
+    margin: 0;
+    padding-left: 1.15rem;
+    color: var(--ink-2);
+    font-size: var(--step--1);
+    line-height: 1.8;
+  }
+  .spec-card li + li {
+    margin-top: var(--space-2xs);
+  }
+
+  .table-block h3 {
+    margin: 0 0 var(--space-s);
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 400;
+  }
+  .table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .table-scroll table {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+    font-size: var(--step--1);
+    font-variant-numeric: tabular-nums;
+  }
+  .table-scroll th,
+  .table-scroll td {
+    padding: 0.7rem 0.9rem;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    line-height: 1.6;
+  }
+  .table-scroll th {
+    background: var(--surface-sunk);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+  .table-scroll tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .result-note {
+    margin: var(--space-m) 0;
+    padding-left: var(--space-s);
+    border-left: 2px solid var(--accent);
+    color: var(--ink-2);
+    font-size: var(--step--1);
+    line-height: 1.85;
+  }
+
+  .eval-disclosure {
+    margin-top: var(--space-l);
+    border-block: 1px solid var(--line);
+  }
+  .eval-disclosure summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-s);
+    min-height: 44px;
+    padding: var(--space-s) 0;
+    color: var(--accent-text);
+    font-size: var(--step--1);
+    cursor: pointer;
+  }
+  .eval-disclosure summary span {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+  }
+  .disclosure-note {
+    margin: var(--space-s) 0 var(--space-m);
+    color: var(--muted);
+    font-size: var(--step--2);
+    line-height: 1.8;
+  }
+
+  .track-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-block: 1px solid var(--line);
+  }
+  .track-item {
+    min-width: 0;
+    padding: var(--space-m);
+  }
+  .track-item + .track-item {
+    border-left: 1px solid var(--line);
+  }
+  .track-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2xs) var(--space-s);
+    margin-bottom: var(--space-xs);
+  }
+  .track-step {
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+  }
+  .track-meta strong {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: 500;
+  }
+  .track-status {
+    margin-left: auto;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+  }
+  .track-item p {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: var(--step--1);
+    line-height: 1.85;
+  }
+
+  .archive-note {
+    margin: var(--space-m) 0 0;
+    color: var(--muted);
+    font-size: var(--step--1);
+    line-height: 1.85;
+  }
+
+  a:focus-visible,
+  summary:focus-visible,
+  .table-scroll:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 900px) {
+    .metric-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .metric-strip > div:nth-child(3) {
+      border-left: 0;
+    }
+    .metric-strip > div:nth-child(n + 3) {
+      border-top: 1px solid var(--line);
+    }
+    .spec-grid,
+    .track-list {
+      grid-template-columns: 1fr;
+    }
+    .spec-card + .spec-card,
+    .track-item + .track-item {
+      border-left: 0;
+      border-top: 1px solid var(--line);
+    }
+  }
+
+  @media (max-width: 720px) {
+    .metric-strip {
+      grid-template-columns: 1fr;
+    }
+    .metric-strip > div + div {
+      border-left: 0;
+      border-top: 1px solid var(--line);
+    }
+    .section-heading {
+      display: block;
+    }
+    .status-label {
+      display: block;
+      margin-top: var(--space-2xs);
+    }
+    .track-status {
+      margin-left: 0;
+      flex-basis: 100%;
+    }
+  }
+</style>

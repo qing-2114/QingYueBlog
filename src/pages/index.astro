@@ -8,7 +8,7 @@ import FormattedDate from '../components/FormattedDate.astro';
 import ArticlePreview from '../components/ArticlePreview.astro';
 import Icon from '../components/Icon.astro';
 import ExperimentFlow from '../components/ExperimentFlow.astro';
-import { researchFlow } from '../data/experiment-flows';
+import { deepResearchGraphFlow } from '../data/experiment-flows';
 import workbench from '../assets/grok-build-web/v0-5-0-workbench-3.png';
 import heroArt from '../assets/site/hero-desk.png';
 import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
@@ -18,7 +18,7 @@ const posts = (await getCollection('blog')).sort(byDate);
 const projects = await getCollection('projects');
 const latest = posts[0];
 const latestCover = latest && articleCover(latest);
-const agentProject = projects.find((project) => project.id === 'my-hello-agent');
+const agentProject = projects.find((project) => project.id === 'rag-multi-agent') ?? projects.find((project) => project.id === 'my-hello-agent');
 const productProject = projects.find((project) => project.id === 'grok-build-web');
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -127,9 +127,9 @@ const stats = [
               <p class="eyebrow">03 / LAB</p>
               <h2 id="lab-title">实验</h2>
             </div>
-            <a class="text-link" href={`${basePath}projects/my-hello-agent/`}>进入实验室 <span aria-hidden="true">→</span></a>
+            <a class="text-link" href={`${basePath}projects/${agentProject.id}/`}>进入实验室 <span aria-hidden="true">→</span></a>
           </div>
-          <ExperimentFlow flow={researchFlow} />
+          <ExperimentFlow flow={deepResearchGraphFlow} />
         </section>
       )}
 
